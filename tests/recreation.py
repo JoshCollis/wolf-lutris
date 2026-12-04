@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from headless import Parent, SESSION, descendants, alive, stop, wait
+from headless import Parent, LAUNCHER, descendants, alive, stop, wait
 
 phase = int(sys.argv[1])
 assert phase in (1, 2)
@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
                             'GAMESCOPE_WIDTH': '1280', 'GAMESCOPE_HEIGHT': '720', 'GAMESCOPE_REFRESH': str(rate)}
         log = root / 'session.log'
         with log.open('w') as out:
-            proc = subprocess.Popen(['python3', SESSION, 'python3', '/tests/session-client.py',
+            proc = subprocess.Popen([LAUNCHER, 'python3', '/tests/session-client.py',
                                      '--root', str(client), '--rate', str(rate)], env=env, stdout=out, stderr=out)
         ready = client / 'ready.json'
         wait(ready.exists, timeout=60, process=proc, log=log)

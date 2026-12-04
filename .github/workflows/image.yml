@@ -64,6 +64,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
+          git rev-parse HEAD > artifacts/source-revision.txt
+          test "$(cat artifacts/source-revision.txt)" = "$GITHUB_SHA"
+          docker image inspect wolf-lutris:local-review --format '{{.Id}}' > artifacts/runtime-image-id.txt
           docker image inspect wolf-lutris:local-review --format '{{json .Config.Labels}}' > artifacts/runtime-labels.json
           docker run --rm --network none --entrypoint bash wolf-lutris:local-review -c '
             set -euo pipefail
@@ -72,6 +75,8 @@ jobs:
             /usr/local/libexec/wolf-lutris/Xwayland -version
           ' > artifacts/runtime-versions.txt 2>&1
           cat artifacts/runtime-versions.txt
+      - name: Focused Xwayland regression
+        run: bash tests/xwayland.sh wolf-lutris:test
       - name: Runtime contract and software integration checks
         run: |
           bash tests/run.sh wolf-lutris:test

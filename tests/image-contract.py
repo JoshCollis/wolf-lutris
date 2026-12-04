@@ -51,7 +51,10 @@ def main():
     for package, minimum in (('lutris', '0.5.22'), ('wine-core.x86_64', '11.0')):
         require_minimum_version(package, minimum)
     xwayland = '/usr/local/libexec/wolf-lutris/Xwayland'
-    assert '24.1.14' in run(xwayland, '-version')
+    versions['private_xwayland'] = run(xwayland, '-version')
+    assert re.search(r'\bXwayland Version 24\.1\.15\b', versions['private_xwayland']), versions
+    versions['fedora_xwayland'] = run('rpm', '-q', '--qf', '%{VERSION}', 'xorg-x11-server-Xwayland').strip()
+    assert int(run('rpm', '--eval', f'%{{lua: print(rpm.vercmp("{versions["fedora_xwayland"]}", "24.1.15"))}}').strip()) <= 0, versions
     for arch, cls in (('/usr/lib64', 2), ('/usr/lib', 1)):
         for kind in ('pcm', 'ctl'):
             plugin = Path(arch) / 'alsa-lib' / f'libasound_module_{kind}_pulse.so'

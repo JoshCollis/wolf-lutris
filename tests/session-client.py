@@ -137,6 +137,7 @@ def native(root):
         return {'window': wid, 'geometry': geometry, 'maximized': state, 'dialog': dialog, 'transient': transient}
     finally:
         proc.terminate(); proc.wait(timeout=10)
+        wait(lambda: not any(t in ('Harness Native Window', 'Harness Transient Dialog') for t in windows().values()))
 
 
 def wine(root):
@@ -159,6 +160,7 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--rate', type=int, required=True)
     parser.add_argument('--features', action='store_true')
+    parser.add_argument('--windows-only', action='store_true')
     args = parser.parse_args()
     assert os.getuid() != 0
     root = args.root
@@ -184,6 +186,8 @@ def main():
     result = {'env': env, 'pid': os.getpid(), 'randr': randr, 'randr_Hz': hz,
               'present': present, 'previous_marker': previous}
     (root / 'progress.json').write_text(json.dumps(result, indent=2))
+    if args.windows_only:
+        result['native'] = native(root)
     if args.features:
         for name, check in (('native', native), ('audio', audio), ('wine', wine), ('gui', gui)):
             result['running_feature'] = name

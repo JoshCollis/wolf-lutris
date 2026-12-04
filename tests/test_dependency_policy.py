@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -97,13 +98,42 @@ class DependencyPolicyTests(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, expected, result.stderr)
 
     def test_private_xwayland_source_and_fail_closed_guard_retained(self):
-        self.assertIn('xwayland-24.1.14.tar.xz', DOCKERFILE)
-        self.assertIn('4eb6b98d678299a4b96138d886345b294130695760345ef84596225a8224078a', DOCKERFILE)
-        self.assertIn('patch --fuzz=0 -p1 -d xwayland-24.1.14', DOCKERFILE)
-        self.assertRegex(DOCKERFILE, r'test "\$\(rpm --eval .*xorg-x11-server-Xwayland.*24\.1\.14.* -le 0 &&')
+        self.assertIn('xwayland-24.1.15.tar.xz', DOCKERFILE)
+        self.assertIn('7311b4bcda22cfc19cb99680eb1c35cfc1ea885981310639f0429fe2948c122e', DOCKERFILE)
+        self.assertIn('patch --fuzz=0 -p1 -d xwayland-24.1.15', DOCKERFILE)
+        self.assertRegex(DOCKERFILE, r'test "\$\(rpm --eval .*xorg-x11-server-Xwayland.*24\.1\.15.* -le 0 &&')
+        self.assertNotRegex(DOCKERFILE, r'versionlock|dnf (downgrade|exclude)|--exclude')
+
+    def test_xwayland_regression_is_required_and_uses_production_wrapper(self):
+        focused = step('Focused Xwayland regression')
+        self.assertIn('bash tests/xwayland.sh wolf-lutris:test', focused)
+        self.assertNotIn('if:', focused)
+        self.assertLess(WORKFLOW.index('name: Focused Xwayland regression'),
+                        WORKFLOW.index('name: Export exact tested runtime'))
+        headless = (ROOT / 'tests/headless.py').read_text()
+        self.assertIn("LAUNCHER = '/opt/gow/startup.sh'", headless)
+        self.assertIn("command = [LAUNCHER, 'python3', '/tests/session-client.py'", headless)
+        self.assertIn("('native', native), ('audio', audio), ('wine', wine), ('gui', gui)",
+                      (ROOT / 'tests/session-client.py').read_text())
+
+    @unittest.skipUnless(shutil.which('rpm'), 'Actual RPM comparison is exercised inside the Fedora test image')
+    def test_actual_rpm_guard_rejects_unreviewed_newer_source(self):
+        guard = re.search(r'^\s+(test "\$\(rpm --eval .*?) && \\$', DOCKERFILE, re.M).group(1)
+        # Supply candidate package versions, retaining the actual Dockerfile's
+        # shell expression, RPM comparator, reviewed version and failure status.
+        guard = guard.replace("$(rpm -q --qf '%{VERSION}' xorg-x11-server-Xwayland)", '$1')
+        for version, accepted in (('24.1.14', True), ('24.1.15', True),
+                                  ('24.1.15.1', False), ('24.1.16', False), ('26.1.0', False)):
+            with self.subTest(version=version):
+                result = subprocess.run(['bash', '-c', guard, 'guard', version],
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode == 0, accepted, result.stderr)
 
     def test_candidate_evidence_uses_exact_runtime_not_upstream_claims(self):
         evidence = step('Record candidate runtime versions and base provenance')
+        self.assertIn('git rev-parse HEAD > artifacts/source-revision.txt', evidence)
+        self.assertIn('test "$(cat artifacts/source-revision.txt)" = "$GITHUB_SHA"', evidence)
+        self.assertIn("--format '{{.Id}}' > artifacts/runtime-image-id.txt", evidence)
         self.assertIn('docker image inspect wolf-lutris:local-review', evidence)
         self.assertIn('docker run --rm --network none --entrypoint bash wolf-lutris:local-review', evidence)
         for command in ('cat /etc/os-release',

@@ -18,23 +18,23 @@ RUN source /etc/os-release && test "$ID" = fedora && \
       xcb-util-wm-devel xcb-util-keysyms-devel xcb-util-renderutil-devel && dnf clean all
 WORKDIR /build
 RUN (curl -fSL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 180 \
-       https://xorg.freedesktop.org/archive/individual/xserver/xwayland-24.1.14.tar.xz -o source.tar.xz || \
+       https://xorg.freedesktop.org/archive/individual/xserver/xwayland-24.1.15.tar.xz -o source.tar.xz || \
      curl -fSL --retry 3 --retry-all-errors --connect-timeout 30 --max-time 180 \
-       https://mirrors.xmission.com/slackware/slackware64-current/source/x/xorg-server-xwayland/xwayland-24.1.14.tar.xz -o source.tar.xz) && \
-    echo '4eb6b98d678299a4b96138d886345b294130695760345ef84596225a8224078a  source.tar.xz' | sha256sum -c - && \
+       https://mirrors.xmission.com/slackware/slackware64-current/source/x/xorg-server-xwayland/xwayland-24.1.15.tar.xz -o source.tar.xz) && \
+    echo '7311b4bcda22cfc19cb99680eb1c35cfc1ea885981310639f0429fe2948c122e  source.tar.xz' | sha256sum -c - && \
     tar -xf source.tar.xz
 COPY build/xwayland-rootful-refresh.patch /build/refresh.patch
 COPY tests/xwayland-modes.py /build/test-modes.py
-RUN patch --fuzz=0 -p1 -d xwayland-24.1.14 < refresh.patch && \
-    python3 test-modes.py xwayland-24.1.14/hw/xwayland/xwayland-output.c && \
-    meson setup out xwayland-24.1.14 --prefix=/usr --buildtype=release \
+RUN patch --fuzz=0 -p1 -d xwayland-24.1.15 < refresh.patch && \
+    python3 test-modes.py xwayland-24.1.15/hw/xwayland/xwayland-output.c && \
+    meson setup out xwayland-24.1.15 --prefix=/usr --buildtype=release \
       -Ddefault_font_path=catalogue:/etc/X11/fontpath.d,built-ins \
       -Dxkb_dir=/usr/share/X11/xkb -Dxkb_bin_dir=/usr/bin -Dxkb_output_dir=/var/lib/xkb \
       -Dserverconfigdir=/usr/share/xwayland -Dxcsecurity=true -Dglamor=true -Ddri3=true && \
     meson compile -C out -j 2 && meson test -C out --print-errorlogs && \
     mkdir -p /assets/libexec/wolf-lutris /assets/doc/wolf-lutris/xwayland && \
     install -m 0755 out/hw/xwayland/Xwayland /assets/libexec/wolf-lutris/Xwayland && \
-    cp source.tar.xz refresh.patch xwayland-24.1.14/COPYING /assets/doc/wolf-lutris/xwayland/ && \
+    cp source.tar.xz refresh.patch xwayland-24.1.15/COPYING /assets/doc/wolf-lutris/xwayland/ && \
     cp out/meson-logs/testlog.txt /assets/doc/wolf-lutris/xwayland/upstream-tests.txt
 COPY build/present-probe.c /build/present-probe.c
 # pkg-config intentionally emits separate compiler arguments.
@@ -57,6 +57,8 @@ LABEL org.opencontainers.image.title="wolf-lutris" \
       org.opencontainers.image.base.digest=${BASE_DIGEST}
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # Stay within the base's signed distribution repositories; no PPAs/COPRs.
+# Keep the private server at least as new as Fedora's upstream version. A newer
+# RPM requires a source/security + refresh/lifecycle review, not a DNF downgrade.
 RUN source /etc/os-release && test "$ID" = fedora && \
     test -n "$SUPPORT_END" && test "$(date -u +%F)" '<' "$SUPPORT_END" && \
     dnf upgrade -y --refresh --setopt=install_weak_deps=False && \
@@ -76,7 +78,7 @@ RUN source /etc/os-release && test "$ID" = fedora && \
       xdotool python3-pillow util-linux tini cabextract 7zip unzip tar xz \
       procps-ng file glibc-langpack-en && \
     dnf clean all && \
-    test "$(rpm --eval "%{lua: print(rpm.vercmp(\"$(rpm -q --qf '%{VERSION}' xorg-x11-server-Xwayland)\", \"24.1.14\"))}")" -le 0 && \
+    test "$(rpm --eval "%{lua: print(rpm.vercmp(\"$(rpm -q --qf '%{VERSION}' xorg-x11-server-Xwayland)\", \"24.1.15\"))}")" -le 0 && \
     test -f /usr/lib64/alsa-lib/libasound_module_pcm_pulse.so && \
     test -f /usr/lib/alsa-lib/libasound_module_pcm_pulse.so && \
     chmod 0755 /usr/bin/bwrap && \

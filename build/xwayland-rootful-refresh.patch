@@ -1,7 +1,8 @@
 From: Wolf Plasma maintainers
 Subject: [PATCH] xwayland: use explicit fake-screen rate for rootful modes
 
-Applies to upstream xwayland-24.1.14. Rootless output handling, Present
+Applies to upstream xwayland-24.1.15 (output code unchanged from 24.1.14).
+Rootless output handling, Present
 fallback timers and Wayland frame callbacks are deliberately unchanged.
 The launcher must verify the actual parent mode agrees with negotiation.
 
