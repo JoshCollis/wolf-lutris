@@ -5,6 +5,7 @@ import fcntl
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import stat
 import subprocess
@@ -97,6 +98,20 @@ def seed_config(env):
         pass
 
 
+def seed_libretro(env, source=Path('/usr/share/libretro/info')):
+    # Fedora's signed retroarch package supplies real metadata, not an empty
+    # directory that hides Lutris's first-run download failure when offline.
+    if not source.is_dir():
+        return
+    result = subprocess.run(['python3', '-c', 'from lutris import settings; print(settings.RUNNER_DIR)'],
+                            env=env, capture_output=True, text=True, check=True, timeout=30)
+    destination = Path(result.stdout.strip()) / 'retroarch/info'
+    # Respect configured runner_dir and preserve existing directories/symlinks,
+    # including user metadata; never touch cores, games or Wine prefixes.
+    if not os.path.lexists(destination):
+        shutil.copytree(source, destination)
+
+
 def shutdown(children, timeout=5):
     # Always signal owned groups, including after their leader exited.
     for child in reversed(children):
@@ -160,6 +175,7 @@ def main(argv=None):
                 print(f'Wolf parent unavailable or mismatched; recreate lobby: {exc}', file=sys.stderr)
                 return 75
             seed_config(env)
+            seed_libretro(env)
             if not Path('/dev/snd/seq').exists():
                 print('wolf-lutris: /dev/snd/seq absent; MIDI sequencer unavailable (not required for ordinary audio)', file=sys.stderr)
             fd, auth_name = tempfile.mkstemp(prefix='wolf-lutris.Xauthority-', dir=runtime)

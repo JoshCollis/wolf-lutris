@@ -78,6 +78,12 @@ def audio(root):
 
 
 def gui(root):
+    # Production startup must seed real packaged metadata for a fresh HOME.
+    # Exercise Lutris's own parser offline, not just directory existence.
+    cores = json.loads(run(['python3', '-c',
+        'import json; from lutris.runners.libretro import get_libretro_cores; '
+        'print(json.dumps(get_libretro_cores()))']))
+    assert cores and all(len(core) == 3 for core in cores), 'No usable libretro metadata'
     log = (root / 'lutris.log').open('w')
     lutris = subprocess.Popen(['lutris'], stdout=log, stderr=log)
     installer = None

@@ -63,7 +63,7 @@ RUN source /etc/os-release && test "$ID" = fedora && \
     test -n "$SUPPORT_END" && test "$(date -u +%F)" '<' "$SUPPORT_END" && \
     dnf upgrade -y --refresh --setopt=install_weak_deps=False && \
     dnf install -y --setopt=install_weak_deps=False \
-      lutris python3-certifi openbox wine-core.x86_64 wine-core.i686 \
+      lutris python3-certifi retroarch openbox wine-core.x86_64 wine-core.i686 \
       wine-pulseaudio.x86_64 wine-pulseaudio.i686 winetricks \
       alsa-plugins-pulseaudio.x86_64 alsa-plugins-pulseaudio.i686 \
       alsa-lib.x86_64 alsa-lib.i686 pulseaudio-libs.x86_64 pulseaudio-libs.i686 \
