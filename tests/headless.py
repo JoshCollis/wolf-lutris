@@ -123,7 +123,10 @@ def main():
                 record = {'parent_Hz': rate, 'action': action, 'parent_modes': parent.modes}
                 try:
                     request = 144 if action == 'mismatch' else rate
-                    env = parent.env | {'HOME': str(home), 'XDG_CONFIG_HOME': str(home / '.config'),
+                    # Keep harness staging in its private scratch tree, but use
+                    # normal /tmp for clients: Glycin cannot write to inherited
+                    # harness scratch paths from inside its sandbox.
+                    env = parent.env | {'HOME': str(home), 'TMPDIR': '/tmp', 'XDG_CONFIG_HOME': str(home / '.config'),
                         'XDG_DATA_HOME': str(home / '.local/share'), 'XDG_CACHE_HOME': str(home / '.cache'),
                         'WOLF_LUTRIS_PARENT_WAYLAND': str(parent.socket), 'WAYLAND_DISPLAY': str(parent.socket),
                         'GAMESCOPE_WIDTH': '1280', 'GAMESCOPE_HEIGHT': '720', 'GAMESCOPE_REFRESH': str(request)}

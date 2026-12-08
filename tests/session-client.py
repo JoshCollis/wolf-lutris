@@ -171,7 +171,8 @@ def main():
     assert os.getuid() != 0
     root = args.root
     env = {key: os.environ.get(key) for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY',
-           'DBUS_SESSION_BUS_ADDRESS', 'HOME', 'XDG_RUNTIME_DIR', 'GDK_BACKEND', 'QT_QPA_PLATFORM')}
+           'DBUS_SESSION_BUS_ADDRESS', 'HOME', 'TMPDIR', 'XDG_RUNTIME_DIR', 'GDK_BACKEND', 'QT_QPA_PLATFORM')}
+    assert env['TMPDIR'] == '/tmp', 'GUI clients must not inherit harness scratch TMPDIR'
     assert env['DISPLAY'] and env['XAUTHORITY'] and env['DBUS_SESSION_BUS_ADDRESS'], env
     assert Path(env['XAUTHORITY']).stat().st_mode & 0o077 == 0
     assert Path(env['XDG_RUNTIME_DIR']).stat().st_mode & 0o077 == 0

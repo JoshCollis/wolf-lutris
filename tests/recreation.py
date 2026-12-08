@@ -10,6 +10,8 @@ from headless import Parent, LAUNCHER, descendants, alive, stop, wait
 
 phase = int(sys.argv[1])
 assert phase in (1, 2)
+# Root-created staging parents prevent Lutris from creating its own cache.
+assert (Path.home() / '.cache').stat().st_uid == os.getuid(), 'Harness cache parent must belong to desktop UID'
 with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
     root = Path(temp)
     parent = Parent(root, 60 if phase == 1 else 90)
@@ -17,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
     try:
         client = root / 'client'; client.mkdir(mode=0o700)
         rate = 60 if phase == 1 else 90
-        env = parent.env | {'HOME': os.environ['HOME'], 'WOLF_LUTRIS_PARENT_WAYLAND': str(parent.socket),
+        env = parent.env | {'HOME': os.environ['HOME'], 'TMPDIR': '/tmp', 'WOLF_LUTRIS_PARENT_WAYLAND': str(parent.socket),
                             'GAMESCOPE_WIDTH': '1280', 'GAMESCOPE_HEIGHT': '720', 'GAMESCOPE_REFRESH': str(rate)}
         log = root / 'session.log'
         with log.open('w') as out:
