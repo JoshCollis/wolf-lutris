@@ -123,7 +123,7 @@ class RuntimeTests(unittest.TestCase):
                 def poll(self):return 1
             with socket.socket(socket.AF_UNIX) as sock:
                 sock.bind(str(sockpath))
-                with patch.dict(os.environ,env,clear=True), patch.object(self.s,'parent_modes',return_value=[{'width':1920,'height':1080,'refresh_mHz':120000}]), patch.object(self.s.subprocess,'run'), patch.object(self.s.subprocess,'Popen',return_value=Child()), patch.object(self.s,'shutdown',side_effect=cleanup):
+                with patch.dict(os.environ,env,clear=True), patch.object(self.s,'seed_libretro'), patch.object(self.s,'parent_modes',return_value=[{'width':1920,'height':1080,'refresh_mHz':120000}]), patch.object(self.s.subprocess,'run'), patch.object(self.s.subprocess,'Popen',return_value=Child()), patch.object(self.s,'shutdown',side_effect=cleanup):
                     with self.assertRaisesRegex(RuntimeError,'before readiness'):self.s.main([])
             self.assertEqual(observed,['held'])
 
@@ -137,7 +137,7 @@ class RuntimeTests(unittest.TestCase):
                 def poll(self):return None
             with socket.socket(socket.AF_UNIX) as sock:
                 sock.bind(str(sockpath))
-                with patch.dict(os.environ,env,clear=True), patch.object(self.s,'parent_modes',side_effect=[[{'width':1920,'height':1080,'refresh_mHz':120000}],OSError('parent gone')]), patch.object(self.s.subprocess,'run'), patch.object(self.s.subprocess,'Popen',return_value=Child()), patch.object(self.s,'shutdown'):
+                with patch.dict(os.environ,env,clear=True), patch.object(self.s,'seed_libretro'), patch.object(self.s,'parent_modes',side_effect=[[{'width':1920,'height':1080,'refresh_mHz':120000}],OSError('parent gone')]), patch.object(self.s.subprocess,'run'), patch.object(self.s.subprocess,'Popen',return_value=Child()), patch.object(self.s,'shutdown'):
                     self.assertEqual(self.s.main(['/bin/true']),75)
             self.assertEqual(list(p.glob('wolf-lutris.Xauthority-*')),[])
 
@@ -165,6 +165,31 @@ class RuntimeTests(unittest.TestCase):
             p.write_text('existing: untouched\n');self.s.seed_config(env)
             self.assertEqual(p.read_text(),'existing: untouched\n')
             self.assertFalse((Path(d)/'.asoundrc').exists())
+
+    def test_libretro_seed_respects_configured_runner_and_preserves_existing_data(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            source = root / 'packaged-info'; source.mkdir()
+            (source / 'example_libretro.info').write_text('packaged metadata')
+            runners = root / 'custom-runners'
+            prefix = runners / 'wine/prefix/system.reg'
+            prefix.parent.mkdir(parents=True); prefix.write_text('user prefix')
+            with patch.object(self.s.subprocess, 'run', return_value=subprocess.CompletedProcess(
+                    [], 0, stdout=str(runners) + '\n')) as query:
+                self.s.seed_libretro({'HOME': d}, source)
+                self.assertEqual(query.call_args.kwargs['env'], {'HOME': d})
+                info = runners / 'retroarch/info/example_libretro.info'
+                self.assertEqual(info.read_text(), 'packaged metadata')
+                info.write_text('user metadata')
+                self.s.seed_libretro({'HOME': d}, source)
+                self.assertEqual(info.read_text(), 'user metadata')
+                self.assertEqual(prefix.read_text(), 'user prefix')
+                info.unlink(); info.parent.rmdir()
+                info.parent.symlink_to(root / 'missing')
+                self.s.seed_libretro({'HOME': d}, source)
+                self.assertTrue(info.parent.is_symlink())
+                self.assertFalse((root / 'missing').exists())
 
 
 if __name__=='__main__':unittest.main()

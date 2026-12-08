@@ -44,7 +44,13 @@ def main():
     # Lutris constructs its GTK application before parsing --version, and
     # deliberately refuses root. Read its installed package version here;
     # the headless test launches the real UI as the application UID.
+    # Match the launcher's import and data lookup without constructing the UI.
+    for seed in ('.local', '.cache'):
+        assert not Path('/home/retro', seed).exists(), f'Unwritable baked HOME seed retained: {seed}'
+    run('python3', '-c', "import sys; sys.path.insert(0, '/usr/lib/lutris'); from lutris.gui.application import LutrisApplication")
     versions = {'lutris': run('rpm', '-q', '--qf', '%{VERSION}', 'lutris')}
+    versions['retroarch_metadata'] = run('rpm', '-qf', '/usr/share/libretro/info/snes9x_libretro.info')
+    assert list(Path('/usr/share/libretro/info').glob('*_libretro.info')), 'Missing packaged core metadata'
     versions.update({exe: run(exe, '--version') for exe in ('openbox', 'wine')})
     # Preserve the reviewed baseline without rejecting later supported updates.
     # These floors do not assert that the installed packages are upstream latest.

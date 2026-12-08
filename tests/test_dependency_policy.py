@@ -26,6 +26,14 @@ def step(name):
 
 
 class DependencyPolicyTests(unittest.TestCase):
+    def test_lutris_runtime_dependency_and_application_import(self):
+        runtime = DOCKERFILE.split('FROM ${BASE_IMAGE} AS runtime-deps\n', 1)[1]
+        self.assertIn('lutris python3-certifi ', runtime)
+        application_import = "import sys; sys.path.insert(0, '/usr/lib/lutris'); from lutris.gui.application import LutrisApplication"
+        self.assertIn('python3 -c "' + application_import + '" &&', runtime)
+        self.assertIn("run('python3', '-c', \"" + application_import + '")',
+                      (ROOT / 'tests/image-contract.py').read_text())
+
     def test_weekly_schedule_and_existing_triggers(self):
         self.assertIn("  schedule:\n    - cron: '3 6 * * 1'\n", WORKFLOW)
         self.assertIn('  pull_request:\n', WORKFLOW)

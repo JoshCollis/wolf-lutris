@@ -78,6 +78,12 @@ def audio(root):
 
 
 def gui(root):
+    # Production startup must seed real packaged metadata for a fresh HOME.
+    # Exercise Lutris's own parser offline, not just directory existence.
+    cores = json.loads(run(['python3', '-c',
+        'import json; from lutris.runners.libretro import get_libretro_cores; '
+        'print(json.dumps(get_libretro_cores()))']))
+    assert cores and all(len(core) == 3 for core in cores), 'No usable libretro metadata'
     log = (root / 'lutris.log').open('w')
     lutris = subprocess.Popen(['lutris'], stdout=log, stderr=log)
     installer = None
@@ -165,7 +171,8 @@ def main():
     assert os.getuid() != 0
     root = args.root
     env = {key: os.environ.get(key) for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY',
-           'DBUS_SESSION_BUS_ADDRESS', 'HOME', 'XDG_RUNTIME_DIR', 'GDK_BACKEND', 'QT_QPA_PLATFORM')}
+           'DBUS_SESSION_BUS_ADDRESS', 'HOME', 'TMPDIR', 'XDG_RUNTIME_DIR', 'GDK_BACKEND', 'QT_QPA_PLATFORM')}
+    assert env['TMPDIR'] == '/tmp', 'GUI clients must not inherit harness scratch TMPDIR'
     assert env['DISPLAY'] and env['XAUTHORITY'] and env['DBUS_SESSION_BUS_ADDRESS'], env
     assert Path(env['XAUTHORITY']).stat().st_mode & 0o077 == 0
     assert Path(env['XDG_RUNTIME_DIR']).stat().st_mode & 0o077 == 0

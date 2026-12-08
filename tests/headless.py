@@ -103,6 +103,7 @@ def main():
     output = Path(args.output); output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='wolf-lutris-') as temp:
         base = Path(temp)
+        assert base.parent == Path(os.environ['TMPDIR']), 'Harness TMPDIR unusable; refusing tempfile fallback'
         home = base / 'home'; home.mkdir(mode=0o700)
         # Reusing this HOME across completely fresh parents proves persistence without
         # importing any real user profile. The final case removes/recreates HOME.
@@ -120,10 +121,14 @@ def main():
                 client = root / 'client'; client.mkdir(mode=0o700)
                 parent = Parent(root, rate)
                 proc = None
-                record = {'parent_Hz': rate, 'action': action, 'parent_modes': parent.modes}
+                record = {'parent_Hz': rate, 'action': action, 'parent_modes': parent.modes,
+                          'harness_tmpdir': str(base.parent)}
                 try:
                     request = 144 if action == 'mismatch' else rate
-                    env = parent.env | {'HOME': str(home), 'XDG_CONFIG_HOME': str(home / '.config'),
+                    # Keep harness staging in its private scratch tree, but use
+                    # normal /tmp for clients: Glycin cannot write to inherited
+                    # harness scratch paths from inside its sandbox.
+                    env = parent.env | {'HOME': str(home), 'TMPDIR': '/tmp', 'XDG_CONFIG_HOME': str(home / '.config'),
                         'XDG_DATA_HOME': str(home / '.local/share'), 'XDG_CACHE_HOME': str(home / '.cache'),
                         'WOLF_LUTRIS_PARENT_WAYLAND': str(parent.socket), 'WAYLAND_DISPLAY': str(parent.socket),
                         'GAMESCOPE_WIDTH': '1280', 'GAMESCOPE_HEIGHT': '720', 'GAMESCOPE_REFRESH': str(request)}

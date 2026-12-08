@@ -10,14 +10,17 @@ from headless import Parent, LAUNCHER, descendants, alive, stop, wait
 
 phase = int(sys.argv[1])
 assert phase in (1, 2)
+# Root-created staging parents prevent Lutris from creating its own cache.
+assert (Path.home() / '.cache').stat().st_uid == os.getuid(), 'Harness cache parent must belong to desktop UID'
 with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
     root = Path(temp)
+    assert root.parent == Path(os.environ['TMPDIR']), 'Harness TMPDIR unusable; refusing tempfile fallback'
     parent = Parent(root, 60 if phase == 1 else 90)
     proc = None
     try:
         client = root / 'client'; client.mkdir(mode=0o700)
         rate = 60 if phase == 1 else 90
-        env = parent.env | {'HOME': os.environ['HOME'], 'WOLF_LUTRIS_PARENT_WAYLAND': str(parent.socket),
+        env = parent.env | {'HOME': os.environ['HOME'], 'TMPDIR': '/tmp', 'WOLF_LUTRIS_PARENT_WAYLAND': str(parent.socket),
                             'GAMESCOPE_WIDTH': '1280', 'GAMESCOPE_HEIGHT': '720', 'GAMESCOPE_REFRESH': str(rate)}
         log = root / 'session.log'
         with log.open('w') as out:
@@ -38,7 +41,8 @@ with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
         (client / 'finish').touch()
         assert proc.wait(timeout=25) == 0, log.read_text()
         wait(lambda: not any(alive(pid) for pid in pids), timeout=12)
-        result.update(status='pass', recreation_phase=phase, config=config.read_text())
+        result.update(status='pass', recreation_phase=phase, config=config.read_text(),
+                      harness_tmpdir=str(root.parent))
         Path(f'/artifacts/recreation-{phase}.json').write_text(json.dumps(result, indent=2))
         print(f'PASS disposable HOME volume across real container recreation, phase {phase}')
     finally:
