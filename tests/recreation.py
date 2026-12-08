@@ -14,6 +14,7 @@ assert phase in (1, 2)
 assert (Path.home() / '.cache').stat().st_uid == os.getuid(), 'Harness cache parent must belong to desktop UID'
 with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
     root = Path(temp)
+    assert root.parent == Path(os.environ['TMPDIR']), 'Harness TMPDIR unusable; refusing tempfile fallback'
     parent = Parent(root, 60 if phase == 1 else 90)
     proc = None
     try:
@@ -40,7 +41,8 @@ with tempfile.TemporaryDirectory(prefix='recreation-') as temp:
         (client / 'finish').touch()
         assert proc.wait(timeout=25) == 0, log.read_text()
         wait(lambda: not any(alive(pid) for pid in pids), timeout=12)
-        result.update(status='pass', recreation_phase=phase, config=config.read_text())
+        result.update(status='pass', recreation_phase=phase, config=config.read_text(),
+                      harness_tmpdir=str(root.parent))
         Path(f'/artifacts/recreation-{phase}.json').write_text(json.dumps(result, indent=2))
         print(f'PASS disposable HOME volume across real container recreation, phase {phase}')
     finally:

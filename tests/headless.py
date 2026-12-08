@@ -103,6 +103,7 @@ def main():
     output = Path(args.output); output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='wolf-lutris-') as temp:
         base = Path(temp)
+        assert base.parent == Path(os.environ['TMPDIR']), 'Harness TMPDIR unusable; refusing tempfile fallback'
         home = base / 'home'; home.mkdir(mode=0o700)
         # Reusing this HOME across completely fresh parents proves persistence without
         # importing any real user profile. The final case removes/recreates HOME.
@@ -120,7 +121,8 @@ def main():
                 client = root / 'client'; client.mkdir(mode=0o700)
                 parent = Parent(root, rate)
                 proc = None
-                record = {'parent_Hz': rate, 'action': action, 'parent_modes': parent.modes}
+                record = {'parent_Hz': rate, 'action': action, 'parent_modes': parent.modes,
+                          'harness_tmpdir': str(base.parent)}
                 try:
                     request = 144 if action == 'mismatch' else rate
                     # Keep harness staging in its private scratch tree, but use

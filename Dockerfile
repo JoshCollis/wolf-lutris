@@ -97,8 +97,10 @@ RUN dnf install -y --setopt=install_weak_deps=False vulkan-tools pciutils libato
     chmod 0755 /opt/gow/startup.sh /opt/wolf-lutris/*.py \
       /etc/cont-init.d/05-lutris-runtime.sh /etc/cont-init.d/10-setup_user.sh && \
     /usr/local/libexec/wolf-lutris/Xwayland -version && \
-    rm -rf /home/retro/.local && \
+    rm -rf /home/retro/.local /home/retro/.cache && \
     rm -f /etc/cont-init.d/init-gamescope.sh
+# Discard only baked GoW wget state and root-run Lutris import caches, before
+# any user HOME is mounted. Runtime init never traverses or cleans user data.
 # The unused GoW gamescope hook changes ownership to UNAME:UNAME; this image
 # supports existing numeric groups and never launches through that compositor.
 ENV UNAME=lutris UMASK=022 TZ=UTC LANG=en_US.UTF-8

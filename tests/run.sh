@@ -26,7 +26,7 @@ docker run --rm --network none --shm-size 256m --entrypoint bash \
     -e PUID=1000 -e PGID=1000 -e UNAME=lutris -e HOME=/home/retro \
     -e PYTHONDONTWRITEBYTECODE=1 -e HARNESS_EXTRA="$extra" \
     -v "$root/tests:/tests:ro" -v "$artifacts:/artifacts" "$image" /tests/container-entrypoint.sh \
-    'gosu "$UNAME" install -d -m 0700 /home/retro/.cache/wolf-lutris-tests; exec gosu "$UNAME" env TMPDIR=/home/retro/.cache/wolf-lutris-tests python3 /tests/headless.py ${HARNESS_EXTRA:+--require-cadence}'
+    'gosu "$UNAME" install -d -m 0700 /home/retro/.cache/wolf-lutris-tests && exec gosu "$UNAME" env TMPDIR=/home/retro/.cache/wolf-lutris-tests python3 /tests/headless.py ${HARNESS_EXTRA:+--require-cadence}'
 python3 - "$artifacts/headless.json" <<'PY'
 import json, sys
 from pathlib import Path
@@ -43,7 +43,7 @@ for phase in 1 2; do
         -e PUID=1000 -e PGID=1000 -e UNAME=lutris -e HOME=/home/retro \
         -e PYTHONDONTWRITEBYTECODE=1 -e HARNESS_PHASE="$phase" \
         -v "$volume:/home/retro" -v "$root/tests:/tests:ro" -v "$artifacts:/artifacts" "$image" /tests/container-entrypoint.sh \
-        'gosu "$UNAME" install -d -m 0700 /home/retro/.cache/wolf-lutris-tests; exec gosu "$UNAME" env TMPDIR=/home/retro/.cache/wolf-lutris-tests python3 /tests/recreation.py "$HARNESS_PHASE"'
+        'gosu "$UNAME" install -d -m 0700 /home/retro/.cache/wolf-lutris-tests && exec gosu "$UNAME" env TMPDIR=/home/retro/.cache/wolf-lutris-tests python3 /tests/recreation.py "$HARNESS_PHASE"'
 done
 python3 - "$artifacts" <<'PY'
 import json, sys
