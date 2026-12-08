@@ -63,7 +63,7 @@ RUN source /etc/os-release && test "$ID" = fedora && \
     test -n "$SUPPORT_END" && test "$(date -u +%F)" '<' "$SUPPORT_END" && \
     dnf upgrade -y --refresh --setopt=install_weak_deps=False && \
     dnf install -y --setopt=install_weak_deps=False \
-      lutris openbox wine-core.x86_64 wine-core.i686 \
+      lutris python3-certifi openbox wine-core.x86_64 wine-core.i686 \
       wine-pulseaudio.x86_64 wine-pulseaudio.i686 winetricks \
       alsa-plugins-pulseaudio.x86_64 alsa-plugins-pulseaudio.i686 \
       alsa-lib.x86_64 alsa-lib.i686 pulseaudio-libs.x86_64 pulseaudio-libs.i686 \
@@ -78,6 +78,7 @@ RUN source /etc/os-release && test "$ID" = fedora && \
       xdotool python3-pillow util-linux tini cabextract 7zip unzip tar xz \
       procps-ng file glibc-langpack-en && \
     dnf clean all && \
+    python3 -c "import sys; sys.path.insert(0, '/usr/lib/lutris'); from lutris.gui.application import LutrisApplication" && \
     test "$(rpm --eval "%{lua: print(rpm.vercmp(\"$(rpm -q --qf '%{VERSION}' xorg-x11-server-Xwayland)\", \"24.1.15\"))}")" -le 0 && \
     test -f /usr/lib64/alsa-lib/libasound_module_pcm_pulse.so && \
     test -f /usr/lib/alsa-lib/libasound_module_pcm_pulse.so && \

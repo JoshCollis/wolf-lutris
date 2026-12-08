@@ -44,6 +44,8 @@ def main():
     # Lutris constructs its GTK application before parsing --version, and
     # deliberately refuses root. Read its installed package version here;
     # the headless test launches the real UI as the application UID.
+    # Match the launcher's import and data lookup without constructing the UI.
+    run('python3', '-c', "import sys; sys.path.insert(0, '/usr/lib/lutris'); from lutris.gui.application import LutrisApplication")
     versions = {'lutris': run('rpm', '-q', '--qf', '%{VERSION}', 'lutris')}
     versions.update({exe: run(exe, '--version') for exe in ('openbox', 'wine')})
     # Preserve the reviewed baseline without rejecting later supported updates.
